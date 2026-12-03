@@ -3,6 +3,7 @@ package requestconfig
 import (
 	"net/http"
 	"slices"
+	"strings"
 
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/telemetry"
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/tracing"
@@ -135,7 +136,9 @@ func WithSpanCreatedID[T any](key string, res **T, id func(*T) string) RequestOp
 			if *res == nil {
 				return attribute.KeyValue{}, false
 			}
-			value := id(*res)
+			// The ID is read from the response body: a copy does not keep the body
+			// alive on the span.
+			value := strings.Clone(id(*res))
 			return attribute.String(key, value), value != ""
 		}
 		return nil
@@ -198,7 +201,8 @@ func (cfg *RequestConfig) spanStartAttributes() []attribute.KeyValue {
 	tracing.Guard(func() {
 		attrs = append(attrs, tracing.SpanRequestAttributes(cfg.OpenTelemetry.SpanName, cfg.Request.Header, streams)...)
 	})
-	return attrs
+	// Tingly: copies, so that queued spans do not keep request bodies alive.
+	return cloneStringValues(attrs)
 }
 
 // SetResponseBodyInto makes dst the value that the SDK decodes the body of the

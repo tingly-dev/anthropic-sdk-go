@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 	"unicode/utf8"
 
 	"github.com/tidwall/gjson"
@@ -28,7 +29,7 @@ func StartToolRunnerSpan(ctx context.Context, opts tracing.Options, model string
 	if tracer == nil {
 		return nil
 	}
-	attrs := append(CommonAttributes(opts), GenAIOperationNameInvokeAgent, GenAIRequestModelKey.String(model))
+	attrs := append(CommonAttributes(opts), GenAIOperationNameInvokeAgent, GenAIRequestModelKey.String(strings.Clone(model)))
 	if hasOutputFormat {
 		attrs = append(attrs, GenAIOutputTypeJSON)
 	}
@@ -71,14 +72,16 @@ func StartToolUseSpan(ctx context.Context, opts tracing.Options, spanName, name,
 	if name != "" {
 		spanName += " " + name
 	}
+	// The name, ID and toolset name are read from the Message or event that holds
+	// the tool call: copies do not keep it alive on the span.
 	attrs := append(CommonAttributes(opts),
 		GenAIOperationNameExecuteTool,
-		GenAIToolNameKey.String(name),
-		GenAIToolCallIDKey.String(id),
+		GenAIToolNameKey.String(strings.Clone(name)),
+		GenAIToolCallIDKey.String(strings.Clone(id)),
 		GenAIToolTypeFunction,
 	)
 	if toolsetName != "" {
-		attrs = append(attrs, AnthropicToolsetNameKey.String(toolsetName))
+		attrs = append(attrs, AnthropicToolsetNameKey.String(strings.Clone(toolsetName)))
 	}
 	attrs = append(attrs, resourceIDs...)
 	// A string that is not valid UTF-8 can fail the whole export.
