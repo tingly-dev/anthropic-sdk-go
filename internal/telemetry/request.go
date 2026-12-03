@@ -50,11 +50,15 @@ type MessagesCreateRequest struct {
 
 // MessagesCreateStartAttributes returns the attributes that the span of a call to
 // the Messages create method starts with, so that a sampler sees them: the
-// operation, and what request has of the call's parameters and header.
+// operation, and what request has of the call's parameters and header. The
+// strings of the parameters are copies: an application that builds the
+// parameters from a request body of its own has strings that are substrings of
+// it, and the span, which an exporter's queue keeps after the call, would keep
+// that body alive.
 func MessagesCreateStartAttributes(request *MessagesCreateRequest) []attribute.KeyValue {
 	attrs := []attribute.KeyValue{GenAIOperationNameChat}
 	if request.Model != "" {
-		attrs = append(attrs, GenAIRequestModelKey.String(request.Model))
+		attrs = append(attrs, GenAIRequestModelKey.String(strings.Clone(request.Model)))
 	}
 	attrs = append(attrs, GenAIRequestMaxTokensKey.Int64(request.MaxTokens))
 	if request.Temperature.Valid() {
@@ -67,13 +71,13 @@ func MessagesCreateStartAttributes(request *MessagesCreateRequest) []attribute.K
 		attrs = append(attrs, GenAIRequestTopPKey.Float64(request.TopP.Value))
 	}
 	if request.ServiceTier != "" {
-		attrs = append(attrs, AnthropicRequestServiceTierKey.String(request.ServiceTier))
+		attrs = append(attrs, AnthropicRequestServiceTierKey.String(strings.Clone(request.ServiceTier)))
 	}
 	if request.Effort != "" {
-		attrs = append(attrs, GenAIRequestReasoningLevelKey.String(request.Effort))
+		attrs = append(attrs, GenAIRequestReasoningLevelKey.String(strings.Clone(request.Effort)))
 	}
 	if request.ThinkingType != "" {
-		attrs = append(attrs, AnthropicThinkingTypeKey.String(request.ThinkingType))
+		attrs = append(attrs, AnthropicThinkingTypeKey.String(strings.Clone(request.ThinkingType)))
 	}
 	if request.ThinkingBudgetTokens != nil {
 		attrs = append(attrs, AnthropicThinkingBudgetTokensKey.Int64(*request.ThinkingBudgetTokens))

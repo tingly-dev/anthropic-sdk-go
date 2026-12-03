@@ -3,6 +3,7 @@ package anthropic
 import (
 	"errors"
 	"net/http"
+	"strings"
 
 	"github.com/tidwall/gjson"
 	"go.opentelemetry.io/otel/attribute"
@@ -88,7 +89,8 @@ func betaMessagesCreateSpan(params BetaMessageNewParams, res **BetaMessage) opti
 func countTokensSpan[T any](model string, res **T, inputTokens func(*T) int64) option.RequestOption {
 	return requestconfig.WithSpanRecorder("anthropic.messages.count_tokens", requestconfig.SpanRecorder{
 		StartAttributes: func(http.Header) []attribute.KeyValue {
-			return []attribute.KeyValue{telemetry.GenAIRequestModelKey.String(model)}
+			// A copy, as [telemetry.MessagesCreateStartAttributes] has.
+			return []attribute.KeyValue{telemetry.GenAIRequestModelKey.String(strings.Clone(model))}
 		},
 		RecordResult: func(call *tracing.APICall, err error) {
 			if err == nil && *res != nil {
