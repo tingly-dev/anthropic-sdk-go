@@ -3,6 +3,7 @@ package requestconfig
 import (
 	"net/http"
 	"slices"
+	"strings"
 
 	"github.com/anthropics/anthropic-sdk-go/internal/telemetry"
 	"github.com/anthropics/anthropic-sdk-go/internal/tracing"
@@ -117,7 +118,9 @@ func WithSpanCreatedID[T any](key string, res **T, id func(*T) string) RequestOp
 			if *res == nil {
 				return attribute.KeyValue{}, false
 			}
-			value := id(*res)
+			// The ID is read from the response body: a copy does not keep the body
+			// alive on the span.
+			value := strings.Clone(id(*res))
 			return attribute.String(key, value), value != ""
 		}
 		return nil

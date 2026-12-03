@@ -1,6 +1,8 @@
 package telemetry
 
 import (
+	"strings"
+
 	"github.com/tidwall/gjson"
 	"go.opentelemetry.io/otel/attribute"
 
@@ -66,12 +68,15 @@ type responseMessage struct {
 	content    gjson.Result
 }
 
-// fromJSON fills m from message, the JSON of a Message.
+// fromJSON fills m from message, the JSON of a Message. The strings that m
+// keeps are copies: a string that gjson reads is a substring of the JSON, and
+// on a span, which an exporter's queue keeps after the call, it would keep the
+// whole response body or streamed Message alive.
 func (m *responseMessage) fromJSON(message gjson.Result) {
-	m.id = message.Get("id").String()
-	m.model = message.Get("model").String()
+	m.id = strings.Clone(message.Get("id").String())
+	m.model = strings.Clone(message.Get("model").String())
 	if reason := message.Get("stop_reason"); reason.Type == gjson.String {
-		m.stopReason = reason.String()
+		m.stopReason = strings.Clone(reason.String())
 	}
 	m.content = message.Get("content")
 	usage := message.Get("usage")
@@ -113,7 +118,7 @@ func (m *responseMessage) attributes(complete bool) []attribute.KeyValue {
 		}
 	}
 	if tier, ok := m.usage["service_tier"]; ok {
-		attrs = append(attrs, AnthropicResponseServiceTierKey.String(tier.String()))
+		attrs = append(attrs, AnthropicResponseServiceTierKey.String(strings.Clone(tier.String())))
 	}
 	if !complete {
 		return attrs

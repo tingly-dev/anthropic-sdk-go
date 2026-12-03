@@ -2,6 +2,7 @@ package anthropic
 
 import (
 	"net/http"
+	"strings"
 
 	"go.opentelemetry.io/otel/attribute"
 
@@ -24,10 +25,10 @@ func sessionsCreateSpan(params BetaSessionNewParams, res **BetaManagedAgentsSess
 			}
 			var attrs []attribute.KeyValue
 			if agentID != "" {
-				attrs = append(attrs, attribute.String("gen_ai.agent.id", agentID))
+				attrs = append(attrs, attribute.String("gen_ai.agent.id", strings.Clone(agentID)))
 			}
 			if params.EnvironmentID != "" {
-				attrs = append(attrs, attribute.String("anthropic.session.environment.id", params.EnvironmentID))
+				attrs = append(attrs, attribute.String("anthropic.session.environment.id", strings.Clone(params.EnvironmentID)))
 			}
 			return attrs
 		},
@@ -37,7 +38,9 @@ func sessionsCreateSpan(params BetaSessionNewParams, res **BetaManagedAgentsSess
 			}
 			agent := (*res).Agent
 			// The model is the one that the Session resolved, which params may not name.
-			call.Span.SetAttributes(attribute.String("gen_ai.agent.name", agent.Name), attribute.String("gen_ai.request.model", agent.Model.ID))
+			// Both are read from the response body: copies do not keep the body alive
+			// on the span.
+			call.Span.SetAttributes(attribute.String("gen_ai.agent.name", strings.Clone(agent.Name)), attribute.String("gen_ai.request.model", strings.Clone(agent.Model.ID)))
 		},
 	})
 }
