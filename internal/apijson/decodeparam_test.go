@@ -3,11 +3,10 @@ package apijson_test
 import (
 	"encoding/json"
 	"fmt"
-	"reflect"
-	"testing"
-
 	"github.com/anthropics/anthropic-sdk-go/v2/internal/apijson"
 	"github.com/anthropics/anthropic-sdk-go/v2/packages/param"
+	"reflect"
+	"testing"
 )
 
 func TestOptionalDecoders(t *testing.T) {

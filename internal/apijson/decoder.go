@@ -342,9 +342,6 @@ func (d *decoderBuilder) newStructTypeDecoder(t reflect.Type) decoderFunc {
 	// Response structs keep metadata in a field named JSON. Param structs have
 	// none, and look-ups by name are slow, so do them once per type.
 	_, hasMetadata := t.FieldByName("JSON")
-	// Params have no JSON metadata field but still keep unknown keys as extras
-	// through their promoted SetExtraFields method (tingly-dev patch).
-	collectExtraFields := hasMetadata || keepsParamExtraFields(t)
 	rawIdx := subFieldIndexes(t)["raw"]
 
 	for i := 0; i < t.NumField(); i++ {
@@ -466,7 +463,7 @@ func (d *decoderBuilder) newStructTypeDecoder(t reflect.Type) decoderFunc {
 			typedExtraFields = reflect.MakeMap(typedExtraType)
 		}
 		var untypedExtraFields map[string]Field
-		if collectExtraFields {
+		if hasMetadata {
 			untypedExtraFields = map[string]Field{}
 		}
 		seenRequired := 0
@@ -531,7 +528,7 @@ func (d *decoderBuilder) newStructTypeDecoder(t reflect.Type) decoderFunc {
 			}
 			if !explicit {
 				state.exactness.noteExtras()
-				if collectExtraFields {
+				if hasMetadata {
 					untypedExtraFields[fieldName] = meta
 				}
 			}
